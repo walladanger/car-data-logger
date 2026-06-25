@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Data Logger</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#090a14;
+  --bg1:#0c0d1a;
+  --bg2:#0f1020;
+  --bg3:#131428;
+  --bg4:#181930;
+  --border:#1e2038;
+  --border2:#252842;
+  --text1:#c8cae0;
+  --text2:#8082a4;
+  --text3:#4e5070;
+  --accent:#5b6bf8;
+  --accent2:#4a5ae8;
+  --accent-bg:rgba(91,107,248,0.12);
+  --accent-border:rgba(91,107,248,0.3);
+  --red:#ff4466;
+  --green:#3ddc97;
+  --orange:#ff9933;
+  --sidebar-w:210px;
+  --header-h:44px;
+  --footer-h:76px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);font-family:'Inter',system-ui,sans-serif;font-size:12px;-webkit-font-smoothing:antialiased}
+
+/* ── LAYOUT ─────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100vh}
+#header{display:flex;align-items:center;gap:8px;padding:0 12px;height:var(--header-h);background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:100}
+#body{display:flex;flex:1;overflow:hidden;position:relative}
+#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg0)}
+#chart-area{flex:1;overflow:hidden;position:relative}
+#footer{height:var(--footer-h);background:var(--bg1);border-top:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 14px;overflow-x:auto}
+#footer::-webkit-scrollbar{height:3px}
+#footer::-webkit-scrollbar-track{background:transparent}
+#footer::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* When controls-position is 'below' */
+#app.controls-below #header .view-controls-wrap{display:none}
+#app.controls-below #controls-below-bar{display:flex}
+#controls-below-bar{display:none;align-items:center;gap:6px;padding:5px 12px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0}
+
+/* When controls-position is 'left' */
+#app.controls-left #header .view-controls-wrap{display:none}
+#app.controls-left #sidebar-controls{display:flex}
+#sidebar-controls{display:none;border-top:1px solid var(--border);padding:8px;flex-direction:column;gap:4px}
+
+/* ── HEADER ─────────────────────────────── */
+.header-menu-btn{background:none;border:none;color:var(--text2);cursor:pointer;padding:6px;border-radius:6px;display:flex;align-items:center}
+.header-menu-btn:hover{background:var(--bg3);color:var(--text1)}
+.header-logo{font-size:13px;font-weight:600;color:var(--text1);letter-spacing:0.02em}
+.header-divider{width:1px;height:18px;background:var(--border2);margin:0 4px}
+.header-filename{display:flex;align-items:center;gap:5px;background:transparent;color:var(--text2);font-size:12px;padding:4px 8px;border-radius:6px;cursor:pointer;transition:all 0.15s}
+.header-filename:hover{background:var(--bg3);color:var(--text1)}
+.header-filename svg{flex-shrink:0}
+.header-star{background:none;border:none;color:var(--text3);cursor:pointer;padding:2px;line-height:1}
+.header-star:hover{color:#ffcc44}
+.header-spacer{flex:1}
+.view-controls-wrap{display:flex;align-items:center;gap:6px}
+.view-btn-group{display:flex;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:7px;overflow:hidden;padding:2px;gap:1px}
+.view-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:500;padding:4px 10px;border-radius:5px;transition:all 0.15s;white-space:nowrap}
+.view-btn:hover{color:var(--text1);background:var(--bg4)}
+.view-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(91,107,248,0.4)}
+.header-action-btn{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:500;padding:4px 9px;border-radius:6px;transition:all 0.15s}
+.header-action-btn:hover{background:var(--bg4);color:var(--text1);border-color:var(--border2)}
+.header-action-btn.primary{background:var(--accent-bg);border-color:var(--accent-border);color:var(--accent)}
+.header-action-btn.primary:hover{background:rgba(91,107,248,0.2)}
+.axis-dropdown{appearance:none;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-family:inherit;font-size:11.5px;padding:4px 22px 4px 8px;border-radius:6px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238082a4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;outline:none}
+.axis-dropdown:hover{border-color:var(--border2);color:var(--text1)}
+.axis-label{color:var(--text3);font-size:11px;font-weight:500;letter-spacing:0.04em}
+.move-btn{background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:10px;padding:3px 6px;border-radius:5px;font-family:inherit}
+.move-btn:hover{color:var(--text2);border-color:var(--border2)}
+
+/* ── SIDEBAR ─────────────────────────────── */
+.sidebar-header{display:flex;align-items:center;gap:6px;padding:9px 10px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sidebar-title{font-size:11.5px;font-weight:600;color:var(--text1);flex:1}
+.sidebar-icon-btn{background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px;display:flex;align-items:center;line-height:1}
+.sidebar-icon-btn:hover{color:var(--text2);background:var(--bg3)}
+.channel-list{flex:1;overflow-y:auto;padding:3px 0}
+.channel-list::-webkit-scrollbar{width:3px}
+.channel-list::-webkit-scrollbar-track{background:transparent}
+.channel-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.channel-row{display:flex;align-items:center;gap:7px;padding:6px 10px;cursor:pointer;transition:background 0.1s;position:relative}
+.channel-row:hover{background:var(--bg3)}
+.channel-row.selected{background:var(--bg3)}
+.channel-color-dot{width:12px;height:3px;border-radius:2px;flex-shrink:0}
+.channel-name{flex:1;font-size:11.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.channel-name small{display:block;font-size:10px;color:var(--text3);margin-top:1px}
+.channel-value{font-size:11.5px;font-weight:600;color:var(--text1);text-align:right;white-space:nowrap}
+.channel-check{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--border2);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;background:var(--bg2)}
+.channel-check.checked{background:var(--accent);border-color:var(--accent)}
+.channel-check.checked::after{content:'';width:5px;height:3px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg);margin-top:-1px}
+.sidebar-search{padding:6px 8px;border-bottom:1px solid var(--border)}
+.sidebar-search input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text1);font-family:inherit;font-size:11px;padding:5px 8px;border-radius:5px;outline:none}
+.sidebar-search input::placeholder{color:var(--text3)}
+.sidebar-search input:focus{border-color:var(--accent-border)}
+
+/* ── CHART AREA ─────────────────────────── */
+#chart-area{display:flex;flex-direction:column;position:relative}
+#drop-zone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;pointer-events:all;cursor:pointer}
+#drop-zone.hidden{display:none}
+#drop-zone.drag-over{background:rgba(91,107,248,0.05)}
+.drop-icon{width:60px;height:60px;border-radius:16px;background:var(--bg3);border:1.5px dashed var(--border2);display:flex;align-items:center;justify-content:center;color:var(--text3);transition:all 0.2s}
+#drop-zone.drag-over .drop-icon{border-color:var(--accent);color:var(--accent)}
+.drop-title{font-size:15px;font-weight:600;color:var(--text2)}
+.drop-sub{font-size:12px;color:var(--text3)}
+.drop-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:inherit;font-size:12px;padding:7px 16px;border-radius:7px;cursor:pointer;transition:all 0.15s}
+.drop-btn:hover{background:var(--bg4);border-color:var(--accent-border);color:var(--text1)}
+.charts-container{flex:1;overflow-y:auto;overflow-x:hidden;padding:0}
+.charts-container::-webkit-scrollbar{width:4px}
+.charts-container::-webkit-scrollbar-track{background:transparent}
+.charts-container::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.single-chart-wrap{padding:12px;height:100%}
+.split-panel{border-bottom:1px solid var(--border);padding:8px 12px;position:relative}
+.split-panel:last-child{border-bottom:none}
+.split-panel-label{font-size:10.5px;color:var(--text3);font-weight:500;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.split-panel-label .val{color:var(--text1);font-weight:600}
+.split-panel canvas{display:block}
+.raw-table-wrap{overflow:auto;height:100%;padding:12px}
+.raw-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.raw-table th{background:var(--bg3);color:var(--text2);font-weight:600;padding:7px 10px;text-align:left;border-bottom:2px solid var(--border2);white-space:nowrap;position:sticky;top:0;z-index:1}
+.raw-table td{padding:5px 10px;border-bottom:1px solid var(--border);color:var(--text1);white-space:nowrap}
+.raw-table tr:hover td{background:var(--bg2)}
+.raw-table td.na{color:var(--text3)}
+
+/* ── HEATMAP & SCATTER CONTROLS ─────────── */
+.view-controls-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.vc-label{font-size:10.5px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.vc-select{appearance:none;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-family:inherit;font-size:11.5px;padding:4px 24px 4px 8px;border-radius:6px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238082a4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;outline:none;min-width:130px}
+.vc-select:hover{border-color:var(--border2);color:var(--text1)}
+.vc-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:2px}
+.vc-dot.x{background:#ff9933}
+.vc-dot.y{background:#4488ff}
+.vc-dot.g{background:#ff44aa}
+.heatmap-wrap{flex:1;padding:12px;overflow:hidden;display:flex;flex-direction:column}
+#heatmap-canvas{flex:1;cursor:crosshair}
+.scatter-wrap{flex:1;padding:12px;height:100%}
+.color-legend{display:flex;align-items:center;gap:8px;margin-top:6px;flex-shrink:0}
+.color-legend-bar{width:120px;height:8px;border-radius:4px}
+.color-legend-label{font-size:10px;color:var(--text3)}
+
+/* ── MINI OVERVIEW ──────────────────────── */
+.mini-overview{height:48px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;flex-shrink:0;cursor:crosshair}
+#overview-canvas{display:block;width:100%;height:100%}
+.overview-brush{position:absolute;top:0;bottom:0;background:rgba(91,107,248,0.15);border-left:1px solid var(--accent);border-right:1px solid var(--accent);pointer-events:none}
+
+/* ── FOOTER PRESETS ─────────────────────── */
+.preset-card{flex-shrink:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 11px;cursor:pointer;min-width:160px;max-width:200px;transition:all 0.15s}
+.preset-card:hover{background:var(--bg4);border-color:var(--border2)}
+.preset-card.active{border-color:var(--accent-border);background:var(--accent-bg)}
+.preset-icon{width:18px;height:18px;border-radius:4px;background:var(--bg4);border:1px solid var(--border2);margin-right:7px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text3);font-size:9px}
+.preset-head{display:flex;align-items:center;margin-bottom:3px}
+.preset-title{font-size:11.5px;font-weight:600;color:var(--text1)}
+.preset-desc{font-size:10.5px;color:var(--text3);line-height:1.35}
+.preset-channels{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.preset-ch{font-size:9.5px;color:var(--text3);display:flex;align-items:center;gap:2px}
+.preset-ch::before{content:'';width:6px;height:2px;border-radius:1px}
+
+/* ── TOOLTIP ─────────────────────────────── */
+#tooltip{position:fixed;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 11px;font-size:11.5px;pointer-events:none;z-index:1000;min-width:140px;box-shadow:0 4px 16px rgba(0,0,0,0.5);display:none}
+#tooltip .tt-time{color:var(--text3);font-size:10.5px;margin-bottom:5px;font-weight:500}
+#tooltip .tt-row{display:flex;align-items:center;gap:6px;margin:2px 0}
+#tooltip .tt-dot{width:8px;height:3px;border-radius:1px;flex-shrink:0}
+#tooltip .tt-name{color:var(--text2);flex:1}
+#tooltip .tt-val{color:var(--text1);font-weight:600;text-align:right}
+
+/* ── SETTINGS MENU ─────────────────────── */
+#settings-menu{position:absolute;top:40px;right:0;background:var(--bg3);border:1px solid var(--border2);border-radius:9px;padding:8px;min-width:200px;z-index:500;box-shadow:0 4px 20px rgba(0,0,0,0.6);display:none}
+#settings-menu.open{display:block}
+.sm-title{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;padding:4px 8px 6px}
+.sm-row{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:6px;cursor:pointer}
+.sm-row:hover{background:var(--bg4)}
+.sm-row-label{font-size:12px;color:var(--text2)}
+.sm-row-val{font-size:11px;color:var(--accent)}
+
+/* ── UPLOADER ─────────────────────────── */
+#file-input{display:none}
+
+/* ── LOADING ─────────────────────────── */
+.spinner{width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── SCROLLBARS ─────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── RESPONSIVE ─────────────────────── */
+@media(max-width:700px){
+  :root{--sidebar-w:180px}
+  .header-action-btn span{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <button class="header-menu-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3.5" width="12" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="7.25" width="12" height="1.5" rx=".75" fill="currentColor"/><rect x="2" y="11" width="12" height="1.5" rx=".75" fill="currentColor"/></svg>
+    </button>
+    <span class="header-logo">Logs</span>
+    <div class="header-divider"></div>
+    <div class="header-filename" onclick="document.getElementById('file-input').click()" title="Click to load file">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 2.5A1.5 1.5 0 013.5 1h4l3.5 3.5V11a1.5 1.5 0 01-1.5 1.5h-6A1.5 1.5 0 012 11V2.5z" stroke="currentColor" stroke-width="1.2"/><path d="M7.5 1v3h3" stroke="currentColor" stroke-width="1.2"/></svg>
+      <span id="filename-display">No file loaded — click to open</span>
+    </div>
+    <button class="header-star" title="Favourite">★</button>
+    <div class="header-spacer"></div>
+    <div class="view-controls-wrap" id="header-controls">
+      <div class="view-btn-group">
+        <button class="view-btn active" data-view="single" onclick="setView('single')">Single</button>
+        <button class="view-btn" data-view="split" onclick="setView('split')">Split</button>
+        <button class="view-btn" data-view="heatmap" onclick="setView('heatmap')">Heatmap</button>
+        <button class="view-btn" data-view="scatter" onclick="setView('scatter')">Scatter</button>
+        <button class="view-btn" data-view="raw" onclick="setView('raw')">Raw</button>
+      </div>
+      <button class="header-action-btn primary" onclick="openSmartPresets()" title="Smart Presets">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 2h10M3 6h6M5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="2.5" cy="2" r="1" fill="currentColor"/><circle cx="7.5" cy="6" r="1" fill="currentColor"/><circle cx="5.5" cy="10" r="1" fill="currentColor"/></svg>
+        <span>Smart Presets</span>
+      </button>
+      <span class="axis-label">Axis:</span>
+      <select class="axis-dropdown" id="axis-mode" onchange="setAxisMode(this.value)">
+        <option value="shared">Shared</option>
+        <option value="independent">Independent</option>
+      </select>
+      <button class="header-action-btn" title="Add Chart">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>Chart</span>
+      </button>
+      <button class="header-action-btn" onclick="toggleSettings()" title="Settings" style="position:relative">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 1v1.2M6.5 10.8V12M12 6.5h-1.2M2.2 6.5H1M10.24 2.76l-.85.85M3.61 9.39l-.85.85M10.24 10.24l-.85-.85M3.61 3.61l-.85-.85" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <div id="settings-menu">
+          <div class="sm-title">Controls Position</div>
+          <div class="sm-row" onclick="setControlsPos('top-right');event.stopPropagation()"><span class="sm-row-label">Top Right</span><span class="sm-row-val" id="sm-top-right">✓</span></div>
+          <div class="sm-row" onclick="setControlsPos('below');event.stopPropagation()"><span class="sm-row-label">Below Chart</span><span class="sm-row-val" id="sm-below"></span></div>
+          <div class="sm-row" onclick="setControlsPos('left');event.stopPropagation()"><span class="sm-row-label">Left Panel</span><span class="sm-row-val" id="sm-left"></span></div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- BELOW-CHART CONTROLS (shown when position=below) -->
+  <div id="controls-below-bar">
+    <div class="view-btn-group">
+      <button class="view-btn active" data-view="single" onclick="setView('single')">Single</button>
+      <button class="view-btn" data-view="split" onclick="setView('split')">Split</button>
+      <button class="view-btn" data-view="heatmap" onclick="setView('heatmap')">Heatmap</button>
+      <button class="view-btn" data-view="scatter" onclick="setView('scatter')">Scatter</button>
+      <button class="view-btn" data-view="raw" onclick="setView('raw')">Raw</button>
+    </div>
+    <button class="header-action-btn primary" onclick="openSmartPresets()"><span>Smart Presets</span></button>
+    <span class="axis-label">Axis:</span>
+    <select class="axis-dropdown" onchange="setAxisMode(this.value)"><option value="shared">Shared</option><option value="independent">Independent</option></select>
+  </div>
+
+  <!-- BODY -->
+  <div id="body">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title" id="sidebar-title">Select Channels (0/0)</span>
+        <button class="sidebar-icon-btn" onclick="selectAllChannels()" title="Select all">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1" y="5" width="3" height="3" rx=".5" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="3" height="3" rx=".5" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="3" height="3" rx=".5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 2.5h6M6 6.5h6M6 10.5h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="sidebar-icon-btn" onclick="clearChannels()" title="Deselect all">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 2l9 9M11 2L2 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-search">
+        <input type="text" placeholder="Search channels…" id="channel-search" oninput="filterChannels(this.value)">
+      </div>
+      <div class="channel-list" id="channel-list"></div>
+      <!-- Left-panel controls (shown when position=left) -->
+      <div id="sidebar-controls">
+        <div class="view-btn-group" style="flex-direction:column;width:100%">
+          <button class="view-btn active" data-view="single" onclick="setView('single')" style="width:100%;text-align:left">Single</button>
+          <button class="view-btn" data-view="split" onclick="setView('split')" style="width:100%;text-align:left">Split</button>
+          <button class="view-btn" data-view="heatmap" onclick="setView('heatmap')" style="width:100%;text-align:left">Heatmap</button>
+          <button class="view-btn" data-view="scatter" onclick="setView('scatter')" style="width:100%;text-align:left">Scatter</button>
+          <button class="view-btn" data-view="raw" onclick="setView('raw')" style="width:100%;text-align:left">Raw</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN CHART AREA -->
+    <div id="main">
+      <div id="chart-area">
+        <!-- DROP ZONE -->
+        <div id="drop-zone">
+          <div class="drop-icon">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 5v13M8 12l6-7 6 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 21h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div class="drop-title">Drop a file to visualize</div>
+            <div class="drop-sub" style="text-align:center;margin-top:3px">Supports CSV files from OBD/diagnostic tools</div>
+          </div>
+          <button class="drop-btn" onclick="document.getElementById('file-input').click()">Browse files</button>
+          <div class="drop-sub" style="font-size:10.5px;color:var(--text3);margin-top:-8px">.csv format · time-series or datastream exports</div>
+        </div>
+        <!-- OVERVIEW MINI CHART -->
+        <div class="mini-overview" id="overview-bar" style="display:none">
+          <canvas id="overview-canvas"></canvas>
+          <div class="overview-brush" id="overview-brush" style="display:none"></div>
+        </div>
+        <!-- VIEW-SPECIFIC CONTROLS BAR -->
+        <div id="view-controls-bar" style="display:none" class="view-controls-bar"></div>
+        <!-- CHARTS -->
+        <div class="charts-container" id="charts-container" style="display:none">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /body -->
+
+  <!-- FOOTER PRESETS -->
+  <div id="footer">
+    <span style="font-size:10.5px;color:var(--text3);white-space:nowrap;margin-right:4px">Smart presets</span>
+    <!-- Populated by JS -->
+  </div>
+
+</div><!-- /app -->
+
+<!-- TOOLTIP -->
+<div id="tooltip"></div>
+
+<!-- FILE INPUT -->
+<input type="file" id="file-input" accept=".csv,.dat,.txt" multiple onchange="handleFileInput(this)">
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const COLORS = [
+  '#a8aacc','#4488ff','#ff8833','#44ccff','#ff44aa',
+  '#3ddc97','#ffee44','#ff6644','#aa44ff','#44ffcc',
+  '#ff9966','#6688ff','#ffaa44','#ff4466','#44ff88',
+];
+
+let state = {
+  files: [],
+  activeFile: null,
+  data: [],       // array of row objects {Time, ...channels}
+  channels: [],   // [{name, unit, color, visible}]
+  view: 'single',
+  axisMode: 'shared',
+  controlsPos: 'top-right',
+  heatmap: { x: null, y: null, val: null },
+  scatter: { x: null, y: null, group: null },
+  activePreset: null,
+};
+
+let charts = [];
+let overviewChart = null;
+let heatmapAnimFrame = null;
+
+// ═══════════════════════════════════════════════════
+// PRESETS DEFINITION
+// ═══════════════════════════════════════════════════
+const PRESETS = [
+  {
+    id:'comp-perf', title:'Comprehensive Performance',
+    desc:'Overall view of speed, load, airflow, and throttle for general diagnostics.',
+    icon:'⚡', view:'single',
+    channels:['Engine Speed','Engine Load','Mass Air Flow','Throttle Valve'],
+    match: chs => chs.filter(c => /speed|rpm/i.test(c.name)||/load/i.test(c.name)||/air flow|maf/i.test(c.name)||/throttle/i.test(c.name))
+  },
+  {
+    id:'airflow-inject', title:'Airflow and Injection Timing',
+    desc:'Are the mass airflow readings and injection timings appropriate?',
+    icon:'💉', view:'single',
+    match: chs => chs.filter(c => /air flow|maf/i.test(c.name)||/inject|timing/i.test(c.name))
+  },
+  {
+    id:'load-throttle', title:'Load vs Throttle',
+    desc:'Is the engine load responding correctly to throttle input?',
+    icon:'📊', view:'scatter',
+    match: chs => chs.filter(c => /load/i.test(c.name)||/throttle/i.test(c.name))
+  },
+  {
+    id:'throttle-heatmap', title:'Throttle Angle vs RPM+Load',
+    desc:'Shows how throttle valve angle changes across operating conditions.',
+    icon:'🌡', view:'heatmap',
+    match: chs => chs.filter(c => /speed|rpm/i.test(c.name)||/load/i.test(c.name)||/throttle/i.test(c.name))
+  },
+  {
+    id:'rpm-maf-split', title:'RPM vs MAF by Throttle',
+    desc:'Plots mass airflow against engine speed coloured by throttle position.',
+    icon:'🔵', view:'scatter',
+    match: chs => chs.filter(c => /speed|rpm/i.test(c.name)||/air flow|maf/i.test(c.name)||/throttle/i.test(c.name))
+  },
+  {
+    id:'inject-timing', title:'Injection Timing vs Load',
+    desc:'Displays how injection timing changes with load across RPM.',
+    icon:'⏱', view:'split',
+    match: chs => chs.filter(c => /load/i.test(c.name)||/inject|timing/i.test(c.name)||/speed|rpm/i.test(c.name))
+  },
+];
+
+// ═══════════════════════════════════════════════════
+// CSV PARSER
+// ═══════════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  if (lines.length < 3) return null;
+
+  // Row 0: headers, Row 1: units, Row 2+: data
+  const headers = lines[0].split(',').map(h=>h.trim());
+  const units    = lines[1].split(',').map(u=>u.trim());
+
+  const channels = headers.slice(1).map((h,i) => ({
+    name: h,
+    unit: units[i+1] || '',
+    color: COLORS[i % COLORS.length],
+    visible: true,
+  }));
+
+  const rows = [];
+  for (let i=2; i<lines.length; i++) {
+    const parts = lines[i].split(',');
+    if (parts.length < 2) continue;
+    const row = { _time: parts[0].trim(), _timeNum: timeToSeconds(parts[0].trim()) };
+    channels.forEach((ch,ci) => {
+      const v = parts[ci+1] ? parts[ci+1].trim() : 'N/A';
+      row[ch.name] = v === 'N/A' ? null : parseFloat(v);
+    });
+    rows.push(row);
+  }
+  return { channels, rows };
+}
+
+function timeToSeconds(t) {
+  if (!t) return 0;
+  const parts = t.split(':');
+  if (parts.length === 2) return parseInt(parts[0])*60 + parseFloat(parts[1]);
+  return parseFloat(t);
+}
+
+// ═══════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════
+function handleFileInput(input) {
+  const files = Array.from(input.files);
+  if (files.length === 0) return;
+  loadFile(files[0]);
+  input.value = '';
+}
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const parsed = parseCSV(text);
+    if (!parsed || parsed.rows.length === 0) {
+      alert('Could not parse this file. Please use a CSV file exported from your OBD/diagnostic tool.\n\nNote: Binary .dat files cannot be read directly — please export to CSV first.');
+      return;
+    }
+    state.data = parsed.rows;
+    state.channels = parsed.channels;
+    state.activeFile = file.name;
+    document.getElementById('filename-display').textContent = file.name;
+    document.getElementById('drop-zone').classList.add('hidden');
+    document.getElementById('overview-bar').style.display = '';
+    document.getElementById('charts-container').style.display = '';
+    buildChannelList();
+    buildFooterPresets();
+    renderView();
+    renderOverview();
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════════════════
+const dropZone = document.getElementById('drop-zone');
+const body     = document.getElementById('body');
+body.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+body.addEventListener('dragleave', e => { if (!body.contains(e.relatedTarget)) dropZone.classList.remove('drag-over'); });
+body.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+// Click on drop zone background
+dropZone.addEventListener('click', e => { if (e.target === dropZone) document.getElementById('file-input').click(); });
+
+// ═══════════════════════════════════════════════════
+// SIDEBAR / CHANNEL LIST
+// ═══════════════════════════════════════════════════
+let channelFilter = '';
+function buildChannelList() {
+  const el = document.getElementById('channel-list');
+  el.innerHTML = '';
+  const vis = state.channels.filter(c => !channelFilter || c.name.toLowerCase().includes(channelFilter.toLowerCase()));
+  vis.forEach((ch, i) => {
+    const lastRow = state.data[state.data.length-1];
+    const val = lastRow ? lastRow[ch.name] : null;
+    const valStr = val !== null && val !== undefined ? val.toFixed(val >= 10 ? 1 : 2) : 'N/A';
+    const row = document.createElement('div');
+    row.className = 'channel-row' + (ch.visible ? ' selected' : '');
+    row.innerHTML = `
+      <div class="channel-check ${ch.visible ? 'checked' : ''}"></div>
+      <div class="channel-color-dot" style="background:${ch.color}"></div>
+      <div class="channel-name">${ch.name}<small>${ch.unit}</small></div>
+      <div class="channel-value">${valStr}</div>`;
+    row.addEventListener('click', () => toggleChannel(ch.name));
+    el.appendChild(row);
+  });
+  updateSidebarTitle();
+}
+
+function updateSidebarTitle() {
+  const total = state.channels.length;
+  const vis   = state.channels.filter(c=>c.visible).length;
+  document.getElementById('sidebar-title').textContent = `Select Channels (${vis}/${total})`;
+}
+
+function toggleChannel(name) {
+  const ch = state.channels.find(c=>c.name===name);
+  if (ch) { ch.visible = !ch.visible; buildChannelList(); renderView(); }
+}
+
+function selectAllChannels() {
+  state.channels.forEach(c=>c.visible=true);
+  buildChannelList(); renderView();
+}
+
+function clearChannels() {
+  state.channels.forEach(c=>c.visible=false);
+  buildChannelList(); renderView();
+}
+
+function filterChannels(v) {
+  channelFilter = v;
+  buildChannelList();
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.style.display = sb.style.display === 'none' ? '' : 'none';
+}
+
+// ═══════════════════════════════════════════════════
+// VIEW SWITCHING
+// ═══════════════════════════════════════════════════
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll('.view-btn[data-view]').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === v);
+  });
+  renderView();
+}
+
+function setAxisMode(v) { state.axisMode = v; renderView(); }
+
+function renderView() {
+  if (!state.data.length) return;
+  destroyAllCharts();
+  const cc = document.getElementById('charts-container');
+  const vcb = document.getElementById('view-controls-bar');
+  cc.innerHTML = '';
+  vcb.innerHTML = '';
+  vcb.style.display = 'none';
+
+  if (state.view === 'single')   renderSingle(cc);
+  else if (state.view === 'split')    renderSplit(cc);
+  else if (state.view === 'heatmap')  renderHeatmap(cc, vcb);
+  else if (state.view === 'scatter')  renderScatter(cc, vcb);
+  else if (state.view === 'raw')      renderRaw(cc);
+
+  updateTooltipChannels();
+}
+
+function destroyAllCharts() {
+  charts.forEach(c => { try { c.destroy(); } catch(e){} });
+  charts = [];
+  if (heatmapAnimFrame) { cancelAnimationFrame(heatmapAnimFrame); heatmapAnimFrame = null; }
+}
+
+// ═══════════════════════════════════════════════════
+// CHART HELPERS
+// ═══════════════════════════════════════════════════
+const CHART_DEFAULTS = {
+  plugins: {
+    legend: { display: false },
+    tooltip: { enabled: false },
+    zoom: {
+      zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+      pan:  { enabled: true, mode: 'x' },
+    },
+  },
+  animation: false,
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  scales: {
+    x: {
+      type: 'linear',
+      grid: { color: 'rgba(255,255,255,0.04)', lineWidth: 1 },
+      border: { color: 'rgba(255,255,255,0.06)' },
+      ticks: { color: '#4e5070', font: { family:'Inter', size:10 }, maxTicksLimit: 12 },
+    },
+  },
+};
+
+function getVisibleChannels() {
+  return state.channels.filter(c=>c.visible);
+}
+
+function channelData(ch) {
+  return state.data.map(r => ({ x: r._timeNum, y: r[ch.name] })).filter(p => p.y !== null);
+}
+
+function makeScaleY(id, pos, color, min, max) {
+  return {
+    id, position: pos,
+    grid: { color: 'rgba(255,255,255,0.04)' },
+    border: { color: 'rgba(255,255,255,0.06)' },
+    ticks: { color, font: { family:'Inter', size:10 }, maxTicksLimit:6 },
+    min: min !== undefined ? min*0.95 : undefined,
+    max: max !== undefined ? max*1.05 : undefined,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// SINGLE VIEW
+// ═══════════════════════════════════════════════════
+function renderSingle(container) {
+  container.style.padding = '10px 14px';
+  container.style.height = '100%';
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'height:100%;position:relative';
+  const canvas = document.createElement('canvas');
+  wrap.appendChild(canvas);
+  container.appendChild(wrap);
+
+  const visCh = getVisibleChannels();
+  const datasets = visCh.map(ch => ({
+    label: ch.name,
+    data: channelData(ch),
+    borderColor: ch.color,
+    borderWidth: 1.5,
+    pointRadius: 0,
+    tension: 0.3,
+    fill: false,
+    yAxisID: state.axisMode === 'shared' ? 'y' : 'y_' + ch.name.replace(/\W/g,'_'),
+  }));
+
+  const scales = { x: { ...CHART_DEFAULTS.scales.x, title: { display:true, text:'Time (s)', color:'#4e5070', font:{family:'Inter',size:10} } } };
+  if (state.axisMode === 'shared') {
+    scales.y = makeScaleY('y','left','#4e5070');
+  } else {
+    visCh.forEach((ch,i) => {
+      const vals = state.data.map(r=>r[ch.name]).filter(v=>v!==null);
+      scales['y_'+ch.name.replace(/\W/g,'_')] = {
+        ...makeScaleY('y_'+i, i===0?'left':'right', ch.color,
+          Math.min(...vals), Math.max(...vals)),
+        display: i < 2,
+      };
+    });
+  }
+
+  const chart = new Chart(canvas, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      ...CHART_DEFAULTS,
+      scales,
+      onHover: (evt, els, chart) => showMultiTooltip(evt, els, chart, visCh),
+    },
+  });
+
+  // Legend at bottom
+  const legend = document.createElement('div');
+  legend.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;padding-top:6px;margin-top:4px';
+  visCh.forEach(ch => {
+    const item = document.createElement('div');
+    item.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer';
+    item.innerHTML = `<div style="width:18px;height:2px;border-radius:1px;background:${ch.color}"></div><span style="font-size:10.5px;color:#8082a4">${ch.name} <span style="color:#4e5070">(${ch.unit})</span></span>`;
+    item.addEventListener('click', () => toggleChannel(ch.name));
+    legend.appendChild(item);
+  });
+  container.appendChild(legend);
+
+  charts.push(chart);
+  attachHoverTooltip(canvas, chart, visCh, 'single');
+}
+
+// ═══════════════════════════════════════════════════
+// SPLIT VIEW
+// ═══════════════════════════════════════════════════
+function renderSplit(container) {
+  container.style.padding = '0';
+  container.style.overflowY = 'auto';
+  const visCh = getVisibleChannels();
+  const panelH = Math.max(120, Math.floor((container.parentElement.clientHeight - 30) / Math.max(visCh.length, 1)));
+
+  visCh.forEach((ch, idx) => {
+    const panel = document.createElement('div');
+    panel.className = 'split-panel';
+    panel.style.height = panelH + 'px';
+
+    const lastVal = state.data[state.data.length-1]?.[ch.name];
+    const valStr = lastVal !== null && lastVal !== undefined ? lastVal.toFixed(2) : 'N/A';
+    const label = document.createElement('div');
+    label.className = 'split-panel-label';
+    label.innerHTML = `<div style="width:14px;height:2px;border-radius:1px;background:${ch.color}"></div><span>${ch.name}</span><span class="val">${valStr} <span style="color:var(--text3)">${ch.unit}</span></span>`;
+    panel.appendChild(label);
+
+    const canvasWrap = document.createElement('div');
+    canvasWrap.style.cssText = `position:relative;height:${panelH - 26}px`;
+    const canvas = document.createElement('canvas');
+    canvasWrap.appendChild(canvas);
+    panel.appendChild(canvasWrap);
+    container.appendChild(panel);
+
+    const vals = state.data.map(r=>r[ch.name]).filter(v=>v!==null);
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const pad = (mx-mn)*0.08 || 1;
+
+    const chart = new Chart(canvas, {
+      type: 'line',
+      data: { datasets: [{
+        data: channelData(ch),
+        borderColor: ch.color,
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: { target: 'origin', above: ch.color + '10' },
+      }] },
+      options: {
+        ...CHART_DEFAULTS,
+        scales: {
+          x: { ...CHART_DEFAULTS.scales.x, display: idx === visCh.length - 1 },
+          y: { ...makeScaleY('y','left','#4e5070', mn-pad, mx+pad) },
+        },
+        onHover: (evt, els, c) => showSplitTooltip(evt, c, ch),
+      },
+    });
+    charts.push(chart);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// HEATMAP VIEW
+// ═══════════════════════════════════════════════════
+function renderHeatmap(container, vcb) {
+  vcb.style.display = 'flex';
+  const numericChs = state.channels.filter(c => {
+    const vals = state.data.map(r=>r[c.name]).filter(v=>v!==null);
+    return vals.length > 0;
+  });
+
+  // Defaults
+  const xCh  = state.heatmap.x  || numericChs.find(c=>/speed|rpm/i.test(c.name)) || numericChs[0];
+  const yCh  = state.heatmap.y  || numericChs.find(c=>/load/i.test(c.name))      || numericChs[1];
+  const valCh= state.heatmap.val|| numericChs.find(c=>/throttle/i.test(c.name))  || numericChs[2];
+  state.heatmap = { x: xCh, y: yCh, val: valCh };
+
+  vcb.innerHTML = `
+    <span class="vc-dot x"></span><span class="vc-label">X-Axis:</span>
+    <select class="vc-select" id="hm-x">${numericChs.map(c=>`<option value="${c.name}" ${c===xCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>
+    <span class="vc-dot y"></span><span class="vc-label">Y-Axis:</span>
+    <select class="vc-select" id="hm-y">${numericChs.map(c=>`<option value="${c.name}" ${c===yCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>
+    <span class="vc-dot g"></span><span class="vc-label">Value:</span>
+    <select class="vc-select" id="hm-val">${numericChs.map(c=>`<option value="${c.name}" ${c===valCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>`;
+
+  vcb.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
+    state.heatmap.x   = numericChs.find(c=>c.name===document.getElementById('hm-x').value)  || xCh;
+    state.heatmap.y   = numericChs.find(c=>c.name===document.getElementById('hm-y').value)  || yCh;
+    state.heatmap.val = numericChs.find(c=>c.name===document.getElementById('hm-val').value) || valCh;
+    renderView();
+  }));
+
+  const wrap = document.createElement('div');
+  wrap.className = 'heatmap-wrap';
+  container.appendChild(wrap);
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'heatmap-canvas';
+  canvas.style.cssText = 'flex:1;width:100%;cursor:crosshair';
+  wrap.appendChild(canvas);
+
+  // Color legend
+  const legendWrap = document.createElement('div');
+  legendWrap.className = 'color-legend';
+  legendWrap.innerHTML = `
+    <span class="color-legend-label">0</span>
+    <canvas class="color-legend-bar" id="legend-bar" width="120" height="8"></canvas>
+    <span class="color-legend-label" id="legend-max">100</span>
+    <span style="font-size:10px;color:var(--text3);margin-left:4px">${valCh.name} (${valCh.unit})</span>`;
+  wrap.appendChild(legendWrap);
+
+  requestAnimationFrame(() => drawHeatmap(canvas, xCh, yCh, valCh));
+  const lc = document.getElementById('legend-bar');
+  if (lc) drawLegendBar(lc);
+}
+
+function drawHeatmap(canvas, xCh, yCh, valCh) {
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!W || !H) return;
+
+  const PAD = { l:52, r:16, t:10, b:40 };
+  const cW = W - PAD.l - PAD.r;
+  const cH = H - PAD.t - PAD.b;
+
+  const xVals = state.data.map(r=>r[xCh.name]).filter(v=>v!==null);
+  const yVals = state.data.map(r=>r[yCh.name]).filter(v=>v!==null);
+  const vVals = state.data.map(r=>r[valCh.name]).filter(v=>v!==null);
+  if (!xVals.length) return;
+
+  const xMin=Math.min(...xVals), xMax=Math.max(...xVals);
+  const yMin=Math.min(...yVals), yMax=Math.max(...yVals);
+  const vMin=Math.min(...vVals), vMax=Math.max(...vVals);
+
+  const BINS = 20;
+  const grid = Array.from({length:BINS},()=>Array.from({length:BINS},()=>({sum:0,count:0})));
+
+  state.data.forEach(row => {
+    const x=row[xCh.name], y=row[yCh.name], v=row[valCh.name];
+    if (x===null||y===null||v===null) return;
+    const xi = Math.min(BINS-1, Math.floor((x-xMin)/(xMax-xMin+0.001)*BINS));
+    const yi = Math.min(BINS-1, Math.floor((y-yMin)/(yMax-yMin+0.001)*BINS));
+    grid[yi][xi].sum += v;
+    grid[yi][xi].count++;
+  });
+
+  const bW = cW/BINS, bH = cH/BINS;
+
+  ctx.fillStyle = '#090a14';
+  ctx.fillRect(0,0,W,H);
+
+  for (let yi=0; yi<BINS; yi++) {
+    for (let xi=0; xi<BINS; xi++) {
+      const cell = grid[yi][xi];
+      if (cell.count === 0) continue;
+      const avg = cell.sum/cell.count;
+      const t = (avg-vMin)/(vMax-vMin+0.001);
+      ctx.fillStyle = heatColor(t);
+      const px = PAD.l + xi*bW;
+      const py = PAD.t + (BINS-1-yi)*bH;
+      ctx.fillRect(px+0.5, py+0.5, bW-1, bH-1);
+    }
+  }
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD.l, PAD.t); ctx.lineTo(PAD.l, H-PAD.b);
+  ctx.lineTo(W-PAD.r, H-PAD.b);
+  ctx.stroke();
+
+  ctx.fillStyle = '#4e5070';
+  ctx.font = '10px Inter,sans-serif';
+  ctx.textAlign = 'center';
+  for (let i=0; i<=5; i++) {
+    const xv = xMin + (xMax-xMin)*i/5;
+    const px = PAD.l + cW*i/5;
+    ctx.fillText(Math.round(xv), px, H-PAD.b+14);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';
+    ctx.beginPath();ctx.moveTo(px,PAD.t);ctx.lineTo(px,H-PAD.b);ctx.stroke();
+  }
+  ctx.textAlign='right';
+  for (let i=0; i<=5; i++) {
+    const yv = yMin + (yMax-yMin)*i/5;
+    const py = H-PAD.b - cH*i/5;
+    ctx.fillText(yv.toFixed(1), PAD.l-4, py+3);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';
+    ctx.beginPath();ctx.moveTo(PAD.l,py);ctx.lineTo(W-PAD.r,py);ctx.stroke();
+  }
+
+  // Labels
+  ctx.fillStyle = '#6a6c90';
+  ctx.font = '11px Inter,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${xCh.name} (${xCh.unit})`, PAD.l+cW/2, H-4);
+  ctx.save();
+  ctx.translate(12, PAD.t+cH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(`${yCh.name} (${yCh.unit})`, 0, 0);
+  ctx.restore();
+
+  // Update legend max
+  const lm = document.getElementById('legend-max');
+  if (lm) lm.textContent = vMax.toFixed(1);
+
+  // Hover
+  canvas.onmousemove = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    const xi = Math.floor((mx-PAD.l)/bW);
+    const yi = BINS-1-Math.floor((my-PAD.t)/bH);
+    if (xi>=0&&xi<BINS&&yi>=0&&yi<BINS) {
+      const cell = grid[yi][xi];
+      if (cell.count>0) {
+        const avg = cell.sum/cell.count;
+        const xv = xMin + (xi+0.5)*(xMax-xMin)/BINS;
+        const yv = yMin + (yi+0.5)*(yMax-yMin)/BINS;
+        showTooltipAt(e.clientX, e.clientY, `
+          <div class="tt-time">${xCh.name}: ${xv.toFixed(0)} · ${yCh.name}: ${yv.toFixed(1)}</div>
+          <div class="tt-row"><div class="tt-dot" style="background:${heatColor((avg-vMin)/(vMax-vMin+0.001))}"></div><span class="tt-name">${valCh.name}</span><span class="tt-val">${avg.toFixed(2)} ${valCh.unit}</span></div>
+          <div style="font-size:10px;color:var(--text3);margin-top:3px">${cell.count} sample${cell.count>1?'s':''}</div>`);
+        return;
+      }
+    }
+    hideTooltip();
+  };
+  canvas.onmouseleave = hideTooltip;
+}
+
+function heatColor(t) {
+  // Dark blue → blue → purple → bright
+  t = Math.max(0, Math.min(1, t));
+  if (t < 0.33) {
+    const s = t/0.33;
+    return `rgb(${Math.round(20+s*20)},${Math.round(20+s*60)},${Math.round(80+s*120)})`;
+  } else if (t < 0.66) {
+    const s = (t-0.33)/0.33;
+    return `rgb(${Math.round(40+s*100)},${Math.round(80+s*30)},${Math.round(200+s*30)})`;
+  } else {
+    const s = (t-0.66)/0.34;
+    return `rgb(${Math.round(140+s*80)},${Math.round(110-s*60)},${Math.round(230-s*40)})`;
+  }
+}
+
+function drawLegendBar(canvas) {
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,120,0);
+  for (let i=0; i<=10; i++) grad.addColorStop(i/10, heatColor(i/10));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,120,8);
+}
+
+// ═══════════════════════════════════════════════════
+// SCATTER VIEW
+// ═══════════════════════════════════════════════════
+function renderScatter(container, vcb) {
+  vcb.style.display = 'flex';
+  const numericChs = state.channels.filter(c => {
+    return state.data.some(r => r[c.name] !== null);
+  });
+
+  const xCh  = state.scatter.x     || numericChs.find(c=>/air flow|maf/i.test(c.name))  || numericChs[0];
+  const yCh  = state.scatter.y     || numericChs.find(c=>/speed|rpm/i.test(c.name))      || numericChs[1];
+  const gCh  = state.scatter.group || numericChs.find(c=>/inject|timing/i.test(c.name))  || numericChs[2];
+  state.scatter = { x: xCh, y: yCh, group: gCh };
+
+  vcb.innerHTML = `
+    <span class="vc-dot x"></span><span class="vc-label">X-Axis:</span>
+    <select class="vc-select" id="sc-x">${numericChs.map(c=>`<option value="${c.name}" ${c===xCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>
+    <span class="vc-dot y"></span><span class="vc-label">Y-Axis:</span>
+    <select class="vc-select" id="sc-y">${numericChs.map(c=>`<option value="${c.name}" ${c===yCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>
+    <span class="vc-dot g"></span><span class="vc-label">Group By:</span>
+    <select class="vc-select" id="sc-g">${numericChs.map(c=>`<option value="${c.name}" ${c===gCh?'selected':''}>${c.name} (${c.unit})</option>`).join('')}</select>`;
+
+  vcb.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
+    state.scatter.x     = numericChs.find(c=>c.name===document.getElementById('sc-x').value) || xCh;
+    state.scatter.y     = numericChs.find(c=>c.name===document.getElementById('sc-y').value) || yCh;
+    state.scatter.group = numericChs.find(c=>c.name===document.getElementById('sc-g').value) || gCh;
+    renderView();
+  }));
+
+  const wrap = document.createElement('div');
+  wrap.className = 'scatter-wrap';
+  container.appendChild(wrap);
+
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:100%;height:calc(100% - 28px)';
+  wrap.appendChild(canvas);
+
+  const gVals = state.data.map(r=>r[gCh.name]).filter(v=>v!==null);
+  const gMin = Math.min(...gVals), gMax = Math.max(...gVals);
+
+  const scatterPoints = state.data.map(r => {
+    const x=r[xCh.name], y=r[yCh.name], g=r[gCh.name];
+    if (x===null||y===null) return null;
+    const t = g===null ? 0.5 : (g-gMin)/(gMax-gMin+0.001);
+    return { x, y, _g:g, _t:t };
+  }).filter(Boolean);
+
+  // Group into buckets by colour
+  const N_GROUPS = 12;
+  const groups = Array.from({length:N_GROUPS},()=>[]);
+  scatterPoints.forEach(p => {
+    const gi = Math.min(N_GROUPS-1, Math.floor(p._t * N_GROUPS));
+    groups[gi].push(p);
+  });
+
+  const datasets = groups.map((pts,gi) => ({
+    data: pts,
+    backgroundColor: scatterColor(gi/N_GROUPS),
+    pointRadius: 2.5,
+    pointHoverRadius: 4,
+  }));
+
+  const xVals = scatterPoints.map(p=>p.x);
+  const yVals = scatterPoints.map(p=>p.y);
+
+  const chart = new Chart(canvas, {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const p = ctx.raw;
+              return [`${xCh.name}: ${p.x.toFixed(2)} ${xCh.unit}`, `${yCh.name}: ${p.y.toFixed(0)} ${yCh.unit}`, p._g!==null?`${gCh.name}: ${p._g.toFixed(2)} ${gCh.unit}`:''];
+            },
+          },
+          backgroundColor: '#131428',
+          borderColor: '#252842',
+          borderWidth: 1,
+          titleColor: '#4e5070',
+          bodyColor: '#c8cae0',
+          padding: 8,
+          cornerRadius: 7,
+        },
+        zoom: CHART_DEFAULTS.plugins.zoom,
+      },
+      scales: {
+        x: {
+          ...CHART_DEFAULTS.scales.x,
+          title: { display:true, text:`${xCh.name} (${xCh.unit})`, color:'#6a6c90', font:{family:'Inter',size:10} },
+          min: Math.min(...xVals)*0.95, max: Math.max(...xVals)*1.05,
+        },
+        y: {
+          ...CHART_DEFAULTS.scales.x,
+          title: { display:true, text:`${yCh.name} (${yCh.unit})`, color:'#6a6c90', font:{family:'Inter',size:10} },
+          min: Math.min(...yVals)*0.95, max: Math.max(...yVals)*1.05,
+        },
+      },
+    },
+  });
+  charts.push(chart);
+
+  // Colour legend
+  const leg = document.createElement('div');
+  leg.className = 'color-legend';
+  leg.innerHTML = `
+    <span class="color-legend-label">${gMin.toFixed(1)}</span>
+    <canvas width="140" height="8" style="border-radius:4px" id="scatter-legend-bar"></canvas>
+    <span class="color-legend-label">${gMax.toFixed(1)} ${gCh.unit}</span>
+    <span style="font-size:10px;color:var(--text3);margin-left:2px">${gCh.name}</span>`;
+  wrap.appendChild(leg);
+  requestAnimationFrame(() => {
+    const lc = document.getElementById('scatter-legend-bar');
+    if (!lc) return;
+    const ctx = lc.getContext('2d');
+    const grad = ctx.createLinearGradient(0,0,140,0);
+    for (let i=0;i<=10;i++) grad.addColorStop(i/10, scatterColor(i/10));
+    ctx.fillStyle=grad; ctx.fillRect(0,0,140,8);
+  });
+}
+
+function scatterColor(t) {
+  // Blue → cyan → green → yellow → orange → red
+  t = Math.max(0, Math.min(1, t));
+  const stops = [
+    [0,   [30, 80, 220]],
+    [0.25,[30,180,220]],
+    [0.5, [30,220,120]],
+    [0.75,[255,200, 30]],
+    [1,   [255, 60, 30]],
+  ];
+  let a=stops[0][1], b=stops[1][1], lo=0, hi=0.25;
+  for (let i=0;i<stops.length-1;i++) {
+    if (t>=stops[i][0]&&t<=stops[i+1][0]) {
+      a=stops[i][1]; b=stops[i+1][1]; lo=stops[i][0]; hi=stops[i+1][0]; break;
+    }
+  }
+  const s=(t-lo)/(hi-lo+0.0001);
+  return `rgba(${Math.round(a[0]+(b[0]-a[0])*s)},${Math.round(a[1]+(b[1]-a[1])*s)},${Math.round(a[2]+(b[2]-a[2])*s)},0.85)`;
+}
+
+// ═══════════════════════════════════════════════════
+// RAW VIEW
+// ═══════════════════════════════════════════════════
+function renderRaw(container) {
+  container.style.padding = '0';
+  const wrap = document.createElement('div');
+  wrap.className = 'raw-table-wrap';
+
+  const visCh = getVisibleChannels();
+  const heads = ['Time', ...visCh.map(c=>`${c.name} (${c.unit})`)];
+  let html = '<table class="raw-table"><thead><tr>' + heads.map(h=>`<th>${h}</th>`).join('') + '</tr></thead><tbody>';
+  state.data.forEach(row => {
+    html += '<tr><td>' + row._time + '</td>';
+    visCh.forEach(ch => {
+      const v = row[ch.name];
+      html += v===null ? '<td class="na">N/A</td>' : `<td>${v}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+  container.appendChild(wrap);
+}
+
+// ═══════════════════════════════════════════════════
+// OVERVIEW MINI CHART
+// ═══════════════════════════════════════════════════
+function renderOverview() {
+  const canvas = document.getElementById('overview-canvas');
+  const W = canvas.offsetWidth || 800;
+  const H = canvas.offsetHeight || 48;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0b0c14';
+  ctx.fillRect(0,0,W,H);
+
+  const visCh = getVisibleChannels().slice(0,3);
+  const times = state.data.map(r=>r._timeNum);
+  const tMin = Math.min(...times), tMax = Math.max(...times);
+
+  visCh.forEach(ch => {
+    const vals = state.data.map(r=>r[ch.name]);
+    const vMin = Math.min(...vals.filter(v=>v!==null));
+    const vMax = Math.max(...vals.filter(v=>v!==null));
+    const vRange = vMax-vMin||1;
+    ctx.strokeStyle = ch.color + 'aa';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    let first = true;
+    state.data.forEach((row,i) => {
+      const v = row[ch.name];
+      if (v===null) { first=true; return; }
+      const x = (row._timeNum-tMin)/(tMax-tMin)*(W-2)+1;
+      const y = H-2 - (v-vMin)/vRange*(H-4);
+      if (first) { ctx.moveTo(x,y); first=false; }
+      else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// TOOLTIP SYSTEM
+// ═══════════════════════════════════════════════════
+const tooltipEl = document.getElementById('tooltip');
+
+function showTooltipAt(x, y, html) {
+  tooltipEl.innerHTML = html;
+  tooltipEl.style.display = 'block';
+  const tw = tooltipEl.offsetWidth;
+  const th = tooltipEl.offsetHeight;
+  let tx = x+14, ty = y-th/2;
+  if (tx+tw > window.innerWidth-10) tx = x-tw-14;
+  if (ty < 10) ty = 10;
+  tooltipEl.style.left = tx+'px';
+  tooltipEl.style.top  = ty+'px';
+}
+
+function hideTooltip() {
+  tooltipEl.style.display = 'none';
+}
+
+function showMultiTooltip(evt, els, chart, channels) {
+  if (!evt.native) return;
+  const pts = chart.getElementsAtEventForMode(evt.native, 'index', { intersect: false }, true);
+  if (!pts.length) { hideTooltip(); return; }
+  const idx = pts[0].index;
+  const row = state.data[idx];
+  if (!row) return;
+  let html = `<div class="tt-time">Time: ${row._time}</div>`;
+  channels.forEach(ch => {
+    const v = row[ch.name];
+    if (v===null) return;
+    html += `<div class="tt-row"><div class="tt-dot" style="background:${ch.color}"></div><span class="tt-name">${ch.name}</span><span class="tt-val">${v.toFixed(2)} <span style="color:var(--text3)">${ch.unit}</span></span></div>`;
+  });
+  showTooltipAt(evt.native.clientX, evt.native.clientY, html);
+}
+
+function showSplitTooltip(evt, chart, ch) {
+  if (!evt.native) return;
+  const pts = chart.getElementsAtEventForMode(evt.native, 'index', { intersect: false }, true);
+  if (!pts.length) { hideTooltip(); return; }
+  const idx = pts[0].index;
+  const row = state.data.filter(r=>r[ch.name]!==null)[idx];
+  if (!row) return;
+  const html = `<div class="tt-time">Time: ${row._time}</div><div class="tt-row"><div class="tt-dot" style="background:${ch.color}"></div><span class="tt-name">${ch.name}</span><span class="tt-val">${row[ch.name].toFixed(2)} ${ch.unit}</span></div>`;
+  showTooltipAt(evt.native.clientX, evt.native.clientY, html);
+}
+
+function attachHoverTooltip(canvas, chart, channels) {
+  canvas.addEventListener('mousemove', e => {
+    const pts = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+    if (!pts.length) { hideTooltip(); return; }
+    const idx = pts[0].index;
+    const row = state.data[idx];
+    if (!row) return;
+    let html = `<div class="tt-time">Time: ${row._time}</div>`;
+    channels.forEach(ch => {
+      const v = row[ch.name];
+      if (v===null) return;
+      html += `<div class="tt-row"><div class="tt-dot" style="background:${ch.color}"></div><span class="tt-name">${ch.name}</span><span class="tt-val">${v.toFixed(2)} <span style="color:var(--text3)">${ch.unit}</span></span></div>`;
+    });
+    showTooltipAt(e.clientX, e.clientY, html);
+  });
+  canvas.addEventListener('mouseleave', hideTooltip);
+}
+
+function updateTooltipChannels() {}
+
+// ═══════════════════════════════════════════════════
+// FOOTER PRESETS
+// ═══════════════════════════════════════════════════
+function buildFooterPresets() {
+  const footer = document.getElementById('footer');
+  // Clear existing preset cards
+  footer.querySelectorAll('.preset-card').forEach(c=>c.remove());
+
+  const applicable = PRESETS.filter(p => {
+    const matched = p.match(state.channels);
+    return matched.length >= 2;
+  });
+
+  applicable.forEach(preset => {
+    const card = document.createElement('div');
+    card.className = 'preset-card' + (state.activePreset===preset.id?' active':'');
+    const matched = preset.match(state.channels);
+    card.innerHTML = `
+      <div class="preset-head">
+        <div class="preset-icon">${preset.icon}</div>
+        <div class="preset-title">${preset.title}</div>
+      </div>
+      <div class="preset-desc">${preset.desc}</div>
+      <div class="preset-channels">${matched.slice(0,4).map(c=>`<span class="preset-ch"><span style="background:${c.color};width:6px;height:2px;border-radius:1px;display:inline-block"></span> ${c.name}</span>`).join('')}</div>`;
+    card.addEventListener('click', () => applyPreset(preset));
+    footer.appendChild(card);
+  });
+}
+
+function applyPreset(preset) {
+  state.activePreset = preset.id;
+  // Show only matched channels
+  const matched = preset.match(state.channels).map(c=>c.name);
+  state.channels.forEach(c => c.visible = matched.includes(c.name));
+  // Switch view
+  setView(preset.view);
+  buildChannelList();
+  buildFooterPresets();
+}
+
+function openSmartPresets() {
+  buildFooterPresets();
+  const footer = document.getElementById('footer');
+  footer.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS / CONTROLS POSITION
+// ═══════════════════════════════════════════════════
+function toggleSettings() {
+  document.getElementById('settings-menu').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  const menu = document.getElementById('settings-menu');
+  if (menu.classList.contains('open') && !menu.closest('button')?.contains(e.target)) {
+    menu.classList.remove('open');
+  }
+});
+
+function setControlsPos(pos) {
+  state.controlsPos = pos;
+  const app = document.getElementById('app');
+  app.classList.remove('controls-below','controls-left');
+  if (pos==='below') app.classList.add('controls-below');
+  else if (pos==='left') app.classList.add('controls-left');
+
+  document.getElementById('sm-top-right').textContent = pos==='top-right'?'✓':'';
+  document.getElementById('sm-below').textContent     = pos==='below'    ?'✓':'';
+  document.getElementById('sm-left').textContent      = pos==='left'     ?'✓':'';
+  document.getElementById('settings-menu').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (state.data.length) { renderView(); renderOverview(); }
+  }, 200);
+});
+
+// ═══════════════════════════════════════════════════
+// CHART.JS GLOBAL DEFAULTS
+// ═══════════════════════════════════════════════════
+Chart.defaults.color = '#4e5070';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  buildFooterPresets();
+});
+</script>
+</body>
+</html>

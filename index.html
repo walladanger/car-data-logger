@@ -347,14 +347,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);f
 
         <!-- left-mode view controls -->
         <div class="panel-card" id="sec-views" data-desc="<b>Views</b> — switch how the data is shown: overlaid (Single), stacked (Split), Heatmap, Scatter or the Raw table.">
-          <div class="pc-head"><div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="1.5" width="10" height="4" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1.5" y="7.5" width="10" height="4" rx="1" stroke="currentColor" stroke-width="1.2"/></svg></div><span class="pc-title">Views</span></div>
+          <div class="pc-head"><div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.4" y="1.4" width="10.2" height="10.2" rx="1.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M1.4 6.5h10.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 6.5v5.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="pc-title">Views</span></div>
           <div class="pc-body"><div id="sidebar-view-controls"></div></div>
         </div>
 
         <!-- GUIDED PRESETS -->
         <div class="panel-card" id="sec-presets" data-desc="<b>Guided Presets</b> — one-click expert setups. A preset greys out when this file is missing the channels it needs.">
           <div class="pc-head" onclick="toggleCard('sec-presets')">
-            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3h9M3.5 6.5h6M5 10h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.2 9.5a4.6 4.6 0 0 1 8.6 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 9.5l2.8-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6.5" cy="9.5" r="0.95" fill="currentColor"/></svg></div>
             <span class="pc-title">Guided Presets</span><span class="pc-count" id="preset-count"></span>
             <span class="pc-chev"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
@@ -364,7 +364,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);f
         <!-- REPLAY -->
         <div class="panel-card" id="sec-replay" data-desc="<b>Replay</b> — opens a live dashboard that plays your log back in real time with dials, gauges, bars and colour widgets. Recordable to video.">
           <div class="pc-head" onclick="openReplay()">
-            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3.5 2.5l6 4-6 4z" fill="currentColor"/></svg></div>
+            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.1" stroke="currentColor" stroke-width="1.5"/><path d="M5.3 4.4v4.2l3.5-2.1z" fill="currentColor"/></svg></div>
             <span class="pc-title">Replay &amp; Live View</span>
             <span class="pc-chev"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M3 2l5 3.5L3 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
@@ -387,7 +387,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);f
         <!-- OPTIONS -->
         <div class="panel-card collapsed" id="sec-options" data-desc="<b>Options</b> — axis mode, where the view buttons live, and how time is displayed on the axis.">
           <div class="pc-head" onclick="toggleCard('sec-options')">
-            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 1.5v1.4M6.5 10.1v1.4M11.5 6.5h-1.4M2.9 6.5H1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+            <div class="pc-ico"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.8 3.2h9.4M1.8 6.5h9.4M1.8 9.8h9.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4.2" cy="3.2" r="1.35" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><circle cx="8.8" cy="6.5" r="1.35" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/><circle cx="5.6" cy="9.8" r="1.35" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/></svg></div>
             <span class="pc-title">Options</span>
             <span class="pc-chev"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
